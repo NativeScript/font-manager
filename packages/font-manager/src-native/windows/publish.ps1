@@ -10,19 +10,28 @@
 .PARAMETER Configuration
   MSBuild configuration. Defaults to Release.
 
+.PARAMETER Xbox
+  Also copy the x64 build into platforms/xbox/x64. The component has no XAML dependency, so the
+  same binary runs in a UWP app on Xbox. Xbox apps aren't compiled (the CLI stages a prebuilt
+  host), so they can't get it from the NuGet package: it ships in the npm package instead.
+
 .EXAMPLE
   pwsh ./publish.ps1
   pwsh ./publish.ps1 -Platforms x64
+  pwsh ./publish.ps1 -Platforms x64 -Xbox
 #>
 param(
   [string[]] $Platforms = @('x64', 'ARM64'),
-  [string] $Configuration = 'Release'
+  [string] $Configuration = 'Release',
+  [switch] $Xbox
 )
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $project = Join-Path $root 'FontManager\NativeScript.FontManager.vcxproj'
 $platformsRoot = Join-Path $root '..\..\platforms\windows'
+$xboxRoot = Join-Path $root '..\..\platforms\xbox\x64'
+if ($Xbox -and $Platforms -notcontains 'x64') { throw '-Xbox needs the x64 build (add x64 to -Platforms).' }
 
 # Resolve MSBuild via vswhere.
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -58,6 +67,12 @@ foreach ($plat in $Platforms) {
     Copy-Item $dll $dest -Force
     Copy-Item $winmd $dest -Force
     Write-Host "Copied NativeScript.FontManager.{dll,winmd} -> $dest" -ForegroundColor Green
+    if ($Xbox -and $plat -eq 'x64') {
+      New-Item -ItemType Directory -Force -Path $xboxRoot | Out-Null
+      Copy-Item $dll $xboxRoot -Force
+      Copy-Item $winmd $xboxRoot -Force
+      Write-Host "Copied NativeScript.FontManager.{dll,winmd} -> $xboxRoot" -ForegroundColor Green
+    }
     $built += $plat
   }
   catch {

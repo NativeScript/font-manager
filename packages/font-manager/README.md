@@ -57,6 +57,9 @@ if (!FontFaceSet.instance.check('16px Roboto')) {
 | Android | `src-native/android` | Android Typeface APIs |
 | Windows | `src-native/windows` | C++/WinRT + DirectWrite |
 | Linux | `src-native/linux` | Rust + fontconfig (`libfontmanager.so`, C API) |
+| Xbox | `src-native/windows` | the Windows component, prebuilt in `platforms/xbox/x64` |
+
+On Xbox (`@nativescript/xbox`, a console in Developer Mode) the Windows component runs as is: it uses no XAML. Xbox apps aren't compiled, so they can't get it from the NuGet package like Windows apps; the npm package ships it in `platforms/xbox/x64` instead. Refresh it with `src-native/windows/publish.ps1 -Platforms x64 -Xbox`.
 
 On Linux a loaded face is registered with fontconfig, the registry GTK and Pango resolve families from, and its CSS family name is mapped to the family inside the file. The app then raises `Application`'s `fontsChanged` event so views lay their text out again. Needs `@nativescript/linux` 0.1.0-alpha.3 or later.
 
