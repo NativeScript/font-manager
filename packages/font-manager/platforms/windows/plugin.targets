@@ -25,7 +25,7 @@
     <_NSFontManagerHasLocal Condition="Exists('$(MSBuildThisFileDirectory)x64\NativeScript.FontManager.dll') or Exists('$(MSBuildThisFileDirectory)arm64\NativeScript.FontManager.dll')">true</_NSFontManagerHasLocal>
   </PropertyGroup>
 
-  <Target Name="CopyNativeScriptFontManager" AfterTargets="Build" Condition="'$(_NSFontManagerHasLocal)'=='true'">
+  <Target Name="ResolveNativeScriptFontManagerFiles" Condition="'$(_NSFontManagerHasLocal)'=='true'">
     <PropertyGroup>
       <_NSFontManagerArchDir Condition="'$(Platform)'=='ARM64' or '$(Platform)'=='arm64'">$(MSBuildThisFileDirectory)arm64\</_NSFontManagerArchDir>
       <_NSFontManagerArchDir Condition="'$(Platform)'=='x64' or '$(Platform)'=='x86_64'">$(MSBuildThisFileDirectory)x64\</_NSFontManagerArchDir>
@@ -36,6 +36,17 @@
       <_NSFontManagerFiles Include="$(_NSFontManagerArchDir)NativeScript.FontManager.dll" Condition="Exists('$(_NSFontManagerArchDir)NativeScript.FontManager.dll')" />
       <_NSFontManagerFiles Include="$(_NSFontManagerArchDir)NativeScript.FontManager.winmd" Condition="Exists('$(_NSFontManagerArchDir)NativeScript.FontManager.winmd')" />
     </ItemGroup>
+  </Target>
+
+  <!-- A Release build makes its .msix during Build, before the copy below, so the component has to be
+       a project item to be packaged. -->
+  <Target Name="AddNativeScriptFontManagerToPackage" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveNativeScriptFontManagerFiles" Condition="'$(_NSFontManagerHasLocal)'=='true'">
+    <ItemGroup>
+      <None Include="@(_NSFontManagerFiles)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyNativeScriptFontManager" AfterTargets="Build" DependsOnTargets="ResolveNativeScriptFontManagerFiles" Condition="'$(_NSFontManagerHasLocal)'=='true'">
     <Message Text="[@nativescript/font-manager] Copying NativeScript.FontManager ($(Platform)) to $(OutDir)" Importance="normal" Condition="'@(_NSFontManagerFiles)' != ''" />
     <Copy SourceFiles="@(_NSFontManagerFiles)"
           DestinationFolder="$(OutDir)"
@@ -63,9 +74,10 @@
     <NSFontManagerActivatableClass Include="NativeScript.FontManager.FontDescriptors" />
   </ItemGroup>
 
+  <!-- BeforeTargets="Build" would queue this behind the packaging of a Release build, whatever
+       AfterTargets says. -->
   <Target Name="NSRegisterFontManagerActivatableClassesLocal"
-          AfterTargets="ApplyManifestOverrides;MergeAppResourcesManifest"
-          BeforeTargets="Build"
+          BeforeTargets="PrepareForBuild"
           Condition="'$(_NSFontManagerHasLocal)'=='true' and Exists('$(MSBuildProjectDirectory)\Package.appxmanifest')">
     <Message Text="[@nativescript/font-manager] Registering NativeScript.FontManager activatable classes in Package.appxmanifest" Importance="normal" />
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;$ErrorActionPreference='Stop'; $p='$(MSBuildProjectDirectory)\Package.appxmanifest'; if(-not (Test-Path $p)){exit 0}; $dll='NativeScript.FontManager.dll'; $ids='@(NSFontManagerActivatableClass)'.Split(';'); [xml]$d=Get-Content -LiteralPath $p; $ns='http://schemas.microsoft.com/appx/manifest/foundation/windows10'; $m=New-Object System.Xml.XmlNamespaceManager($d.NameTable); $m.AddNamespace('a',$ns); $pkg=$d.DocumentElement; $ext=$pkg.SelectSingleNode('a:Extensions',$m); if(-not $ext){$ext=$d.CreateElement('Extensions',$ns);[void]$pkg.AppendChild($ext)}; $srv=$ext.SelectSingleNode('a:Extension[@Category=''windows.activatableClass.inProcessServer'']/a:InProcessServer[a:Path=''' + $dll + ''']',$m); if(-not $srv){$e=$d.CreateElement('Extension',$ns);$e.SetAttribute('Category','windows.activatableClass.inProcessServer');$srv=$d.CreateElement('InProcessServer',$ns);$pa=$d.CreateElement('Path',$ns);$pa.InnerText=$dll;[void]$srv.AppendChild($pa);[void]$e.AppendChild($srv);[void]$ext.AppendChild($e)}; $have=@($srv.SelectNodes('a:ActivatableClass',$m)|ForEach-Object{$_.GetAttribute('ActivatableClassId')}); $chg=$false; foreach($id in $ids){if($id -and ($have -notcontains $id)){$c=$d.CreateElement('ActivatableClass',$ns);$c.SetAttribute('ActivatableClassId',$id);$c.SetAttribute('ThreadingModel','both');[void]$srv.AppendChild($c);$have+=$id;$chg=$true}}; if($chg){$d.Save($p)}&quot;" />
