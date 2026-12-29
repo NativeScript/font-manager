@@ -27,7 +27,7 @@
     "@angular/platform-browser-dynamic": "^19.0.0",
     "@angular/router": "^19.0.0",
     "@nativescript/angular": "^19.0.0",
-    "@nativescript/core": "~8.9.0",
+    "@nativescript/core": "https://pkg.pr.new/@nativescript/core@e29eab8",
     "@nativescript/plugin-tools": "5.5.3",
     "@nativescript/types": "~8.9.0",
     "@nativescript/webpack": "~5.0.22",
