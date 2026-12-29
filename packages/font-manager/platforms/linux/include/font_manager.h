@@ -154,7 +154,7 @@ bool fm_face_set_check(const char *font, const char *text);
 fm_face_list_t *fm_face_set_match(const char *font, const char *text);
 /* fm_face_set_match, loading each face (remote ones stay loading). */
 fm_face_list_t *fm_face_set_load(const char *font, const char *text);
-/* Returns a listener id (> 0). */
+/* Returns a listener id (> 0). A listener is removed when the thread that added it ends. */
 int32_t fm_face_set_add_changed_listener(fm_changed_fn callback, void *user_data);
 bool fm_face_set_remove_changed_listener(int32_t id);
 int32_t fm_face_set_add_event_listener(fm_event_fn callback, void *user_data);

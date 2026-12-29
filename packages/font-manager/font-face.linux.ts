@@ -1,4 +1,5 @@
 import { Application, knownFolders } from '@nativescript/core';
+import { fontLoaded } from './font-loaded';
 
 export type TypedArray = Int8Array | Uint8Array | Uint8ClampedArray | Int16Array | Uint16Array | Int32Array | Uint32Array | Float32Array | Float64Array;
 
@@ -73,8 +74,14 @@ const settling = new Map<number, Array<() => void>>();
 
 function onChanged(reason: number, face: interop.Pointer) {
   if (reason !== CHANGE_LOADED && reason !== CHANGE_ERROR) return;
-  // Pango has re-read fontconfig: views lay text out again (Mason listens)
-  if (reason === CHANGE_LOADED && fm_face_path(face)) Application.notify({ eventName: 'fontsChanged', object: Application } as any);
+  const path = reason === CHANGE_LOADED && fm_face_path(face);
+  if (path) {
+    const descriptors = fm_face_descriptors(face) as interop.Pointer;
+    fontLoaded(fm_face_family(face), path, fm_descriptors_weight(descriptors), fm_descriptors_italic(descriptors));
+    fm_descriptors_unref(descriptors);
+    // views lay text out again (Mason listens)
+    Application.notify({ eventName: 'fontsChanged', object: Application } as any);
+  }
   const id = fm_face_id(face);
   const waiters = settling.get(id);
   if (waiters) {
