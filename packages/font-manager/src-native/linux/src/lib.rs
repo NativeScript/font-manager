@@ -7,7 +7,13 @@ mod css;
 mod descriptors;
 mod face;
 mod files;
+#[cfg(not(target_env = "ohos"))]
 mod fontconfig;
+#[cfg(target_env = "ohos")]
+#[path = "harmonyos.rs"]
+mod fontconfig;
+#[cfg(all(test, not(target_env = "ohos")))]
+mod harmonyos;
 mod resolver;
 mod set;
 

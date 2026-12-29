@@ -3,6 +3,7 @@
 use crate::css::{self, Shorthand};
 use crate::face::{Face, LOADED, LOADING};
 use crate::fontconfig;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void, CString};
 use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
@@ -71,8 +72,28 @@ fn remove(list: &mut FaceList, face: &Arc<Face>) -> bool {
     list.len() != before
 }
 
-pub fn add_changed_listener(f: ChangedFn, user_data: *mut c_void) -> i32 {
+/// Listeners of a thread go with it: a Worker's callbacks end with its runtime.
+#[derive(Default)]
+struct ThreadListeners(Vec<i32>);
+
+impl Drop for ThreadListeners {
+    fn drop(&mut self) {
+        for &id in &self.0 {
+            let _ = remove_changed_listener(id) || remove_event_listener(id);
+        }
+    }
+}
+
+thread_local!(static LISTENERS: RefCell<ThreadListeners> = RefCell::default());
+
+fn next_listener() -> i32 {
     let id = NEXT_LISTENER.fetch_add(1, Ordering::Relaxed);
+    LISTENERS.with(|listeners| listeners.borrow_mut().0.push(id));
+    id
+}
+
+pub fn add_changed_listener(f: ChangedFn, user_data: *mut c_void) -> i32 {
+    let id = next_listener();
     CHANGED.lock().unwrap().push((id, f, user_data as usize));
     id
 }
@@ -85,7 +106,7 @@ pub fn remove_changed_listener(id: i32) -> bool {
 }
 
 pub fn add_event_listener(f: EventFn, user_data: *mut c_void) -> i32 {
-    let id = NEXT_LISTENER.fetch_add(1, Ordering::Relaxed);
+    let id = next_listener();
     EVENTS.lock().unwrap().push((id, f, user_data as usize));
     id
 }
@@ -440,5 +461,12 @@ pub(crate) mod tests {
         assert!(check("16px 'DejaVu Sans', monospace", "") == fontconfig::family_exists("DejaVu Sans"));
         assert!(!check("16px \"NonExistentFont12345\"", ""));
         assert!(!check("NonExistent", ""));
+    }
+
+    #[test]
+    fn listeners_end_with_their_thread() {
+        unsafe extern "C" fn ignore(_: i32, _: *const Face, _: *mut c_void) {}
+        let id = std::thread::spawn(|| add_changed_listener(ignore, std::ptr::null_mut())).join().unwrap();
+        assert!(!remove_changed_listener(id));
     }
 }
