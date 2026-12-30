@@ -6,7 +6,7 @@ export default {
       {
         name: 'FontManager',
         libs: ['FontManager'],
-        version: '1.0.26',
+        version: '1.0.27',
         repositoryURL: 'https://github.com/NativeScript/font-manager.git',
       },
     ],
