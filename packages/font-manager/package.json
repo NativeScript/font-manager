@@ -1,6 +1,6 @@
 {
   "name": "@nativescript/font-manager",
-  "version": "1.0.27",
+  "version": "1.0.28",
   "description": "A NativeScript plugin for managing fonts",
   "main": "index",
   "types": "index.d.ts",
@@ -11,7 +11,8 @@
       "windows": "9.1.0",
       "linux": "0.1.0-alpha.2",
       "xbox": "0.1.0",
-      "harmonyos": "0.1.0-alpha.0"
+      "harmonyos": "0.1.0-alpha.0",
+      "tizen": "0.1.0-alpha.0"
     }
   },
   "repository": {
@@ -26,7 +27,8 @@
     "Android",
     "Windows",
     "Linux",
-    "HarmonyOS"
+    "HarmonyOS",
+    "Tizen"
   ],
   "author": {
     "name": "NativeScript",
