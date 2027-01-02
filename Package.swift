@@ -24,8 +24,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "FontManager",
-            url: "https://github.com/NativeScript/font-manager/releases/download/1.0.27/FontManager.xcframework.zip",
-            checksum: "35baf3ca5b316f626b59b591b4abd638d083801b7d74ce75e2c759271795aeca"
+            url: "https://github.com/NativeScript/font-manager/releases/download/1.0.28/FontManager.xcframework.zip",
+            checksum: "8bdc8e3577d03a0370dd55a0c9327383cac78491f796633184930f26bfb894bb"
         ),
     ]
 )
